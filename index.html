@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ranch Weather">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#e1dbcf">
+<title>Ranch Weather</title>
+<style>
+:root{--bg:#f1ede4;--s1:#fbf9f4;--s2:#f1ede4;--s3:#e1dbcf;--in:#ffffff;--tx:#2b0b00;--mu:#6f6144;--bd:#ddd5c4;--ln:rgba(43,11,0,.10);--ln2:#e1dbcf;
+ --ac:#996637;--sel:rgba(153,102,55,.12);--sage:#9da193;--cold:#46708c;--heat:#b4561c;--storm:#a8392b;--wet:#3b7266;--mud:#7a5a2c;--ok:#55703f;--tl:30%;--track:#cdc3ae;--rail:#2b0b00;--shade:rgba(43,11,0,.55);
+ --slab:Rockwell,"Rockwell Nova","Roboto Slab",Georgia,serif}
+body.night{--bg:#2b0b00;--s1:#371a0d;--s2:#2f1306;--s3:#4a2b19;--in:#1f0800;--tx:#e1dbcf;--mu:#b5a88d;--bd:#4f3322;--ln:rgba(225,219,207,.14);--ln2:#5c3c28;
+ --ac:#cfbfa5;--sel:rgba(207,191,165,.14);--cold:#9dbad0;--heat:#f0975a;--storm:#f2806f;--wet:#8cc4b4;--mud:#cfbfa5;--ok:#b2c48f;--tl:74%;--track:#6a4a35;--rail:#1d0700}
+*{box-sizing:border-box}
+html{font-size:clamp(14px,1.28vw,21px)}
+body{margin:0;height:100vh;height:100dvh;background:var(--bg);color:var(--tx);overflow:hidden;
+ font:400 1rem/1.3 -apple-system,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;
+ -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+#app{display:grid;grid-template-columns:5rem minmax(0,1fr);height:100%}
+#rail{background:var(--rail);display:flex;flex-direction:column;align-items:center;padding:1rem 0;gap:.35rem}
+.nb{width:4.2rem;border:0;background:none;color:#b9ab8f;padding:.65rem 0 .5rem;border-radius:.7rem;display:flex;flex-direction:column;align-items:center;gap:.3rem;font-size:.68rem;font-weight:700;letter-spacing:.03em}
+.nb .i{font-size:1.7rem}.nb.on{background:#996637;color:#fbf6ec}
+#stage{position:relative;min-width:0;height:100%}
+#dash,#panel{position:absolute;inset:0;padding:1rem}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:.85rem;padding:.9rem 1.05rem;min-width:0;min-height:0;box-shadow:0 1px 2px rgba(43,11,0,.05)}
+
+/* ===== weather screen ===== */
+#dash{display:grid;grid-template-rows:3.3rem 11.6rem 12rem minmax(0,1fr);gap:.8rem}
+#dash.off{visibility:hidden;pointer-events:none}
+.hd{display:flex;align-items:center;gap:1.1rem;min-width:0}
+.brand{display:flex;align-items:center;gap:.8rem;flex:none;min-width:13rem}
+.logo{width:2.9rem;height:2.9rem;border-radius:50%;flex:none;display:block}
+.rn{}
+.rn{font-family:var(--slab);font-weight:700;font-size:1.3rem;line-height:1.1;letter-spacing:.01em}.rl{color:var(--mu);font-size:.78rem;margin-top:.15rem}.rl.stale{color:var(--storm);font-weight:700}
+.pill{flex:1;min-width:0;height:2.7rem;border-radius:.7rem;display:flex;align-items:center;gap:.65rem;padding:0 1rem;font-weight:700;font-size:.95rem;border:0}
+.pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}.pill .i{font-size:1.3rem}.pill em{font-style:normal;font-size:.72rem;opacity:.75}
+.pill.bad{background:var(--storm);color:var(--bg)}.pill.warn{background:var(--ac);color:var(--bg)}.pill.ok{background:color-mix(in srgb,var(--sage) 42%,var(--s1));color:#2b0b00}.pill.info{background:var(--s3);color:var(--mu);font-weight:600}
+.clk{flex:none;text-align:right;line-height:1}.clk b{font-size:2.4rem;font-weight:700;letter-spacing:-.01em}.clk small{font-size:1rem;font-weight:700;color:var(--mu);margin-left:.3rem}
+.clk div{color:var(--mu);font-size:.78rem;margin-top:.25rem}
+.row2{display:grid;grid-template-columns:minmax(0,27rem) minmax(0,1fr);gap:.8rem;min-height:0}
+.radar{border-radius:.85rem;overflow:hidden;border:1px solid var(--bd);background:#cfc8b8;position:relative}
+.radar iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#now{display:flex;flex-direction:column;justify-content:space-between}
+.nt{display:flex;align-items:center;gap:1rem}
+.nt .big{font-size:4.6rem;font-weight:700;letter-spacing:-.03em;line-height:.9}.nt .wi{font-size:3.9rem}
+.nc{font-size:1.1rem;font-weight:700;line-height:1.15}.nf{color:var(--mu);font-size:.85rem;margin-top:.25rem}
+.stats{display:flex;justify-content:space-between;gap:.8rem;white-space:nowrap;border-top:1px solid var(--ln);padding-top:.55rem}
+.stat span{display:block;color:var(--mu);font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em}
+.stat b{font-size:.95rem;font-weight:700}.stat small{color:var(--mu);font-weight:500}
+.src{color:var(--mu);font-size:.66rem}
+.hrs{display:flex;flex-direction:column;padding:.7rem .9rem .5rem}
+#readout{display:flex;align-items:center;gap:1.1rem;height:1.7rem;font-size:.9rem;white-space:nowrap;overflow:hidden}
+#readout .t{font-weight:700;min-width:6.2rem}#readout .i{font-size:1.25rem}#readout span{color:var(--mu)}#readout span b{color:var(--tx);font-weight:700;margin-right:.25rem}
+#chart{flex:1;min-height:0;position:relative}#chart svg{display:block;position:absolute;inset:0}
+.prep{display:flex;flex-direction:column;gap:.7rem}
+.ph2{display:flex;align-items:center;gap:1rem;flex:none}
+.ph2 h2{margin:0;font-size:1.15rem}.ph2 small{color:var(--mu)}
+.sum{display:flex;gap:.4rem;flex-wrap:wrap;margin-left:auto}
+.pgrid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(16.5rem,1fr));gap:.7rem;align-content:start;scrollbar-width:none}.pgrid::-webkit-scrollbar{display:none}
+.col{background:var(--s2);border:1px solid var(--ln2);border-radius:.7rem;padding:.7rem .8rem}
+.ch{display:flex;align-items:center;gap:.5rem;font-weight:700;margin-bottom:.15rem}.ch .i{font-size:1.15rem;color:var(--ac)}.ch .n{margin-left:auto;font-size:.75rem;font-weight:700;color:var(--mu);font-family:-apple-system,system-ui,sans-serif}.ch .n.over{color:var(--storm)}
+.hr1{display:flex;gap:.65rem;padding:.55rem 0;border-top:1px solid var(--ln)}.hr1:first-of-type{border-top:0}
+.av{flex:none;width:2.35rem;height:2.35rem;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.95rem;background:var(--s3);color:var(--tx)}
+.hn{font-weight:700;line-height:1.15}.hn small{color:var(--mu);font-weight:500;margin-left:.35rem;font-size:.75rem}
+.chips{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.3rem}
+.chip{--c:var(--cold);display:inline-flex;align-items:flex-start;gap:.4rem;border-radius:.5rem;padding:.3rem .6rem;font-size:.78rem;line-height:1.2;
+ background:color-mix(in srgb,var(--c) 15%,transparent);border:1px solid color-mix(in srgb,var(--c) 50%,transparent);color:color-mix(in srgb,var(--c) 75%,var(--tx))}
+.chip .i{font-size:1rem;margin-top:.05rem}.chip b{font-weight:700;white-space:nowrap}.chip em{font-style:normal;opacity:.8;font-size:.72rem}
+.chip .tx{display:flex;flex-direction:column}
+.chip.cold{--c:var(--cold)}.chip.heat{--c:var(--heat)}.chip.storm{--c:var(--storm)}.chip.wet{--c:var(--wet)}.chip.mud{--c:var(--mud)}
+.chip.sev2{background:var(--c);color:var(--bg);border-color:var(--c)}
+.chip.ok{background:none;border-color:transparent;color:var(--mu);padding-left:0}
+.empty{display:grid;place-items:center;text-align:center;color:var(--mu);height:100%;gap:.8rem;align-content:center}
+.empty h3{margin:0;color:var(--tx);font-size:1.3rem}.empty p{margin:0;max-width:34rem}
+
+/* ===== management screens ===== */
+#panel{display:flex;flex-direction:column;gap:.8rem;background:var(--bg)}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex:none}
+.ph h1{margin:0;font-size:1.9rem;line-height:1.1}.ph p{margin:.2rem 0 0;color:var(--mu);font-size:.88rem}
+.split{flex:1;min-height:0;display:grid;grid-template-columns:20rem minmax(0,1fr);gap:.8rem}
+.pane{overflow:auto;scrollbar-width:none}.pane::-webkit-scrollbar{display:none}
+.scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+.row{display:flex;align-items:center;gap:.75rem;width:100%;text-align:left;padding:.6rem .65rem;border-radius:.7rem;border:1px solid transparent;background:none}
+.row.on{background:var(--sel);border-color:var(--ac)}.row .sub{color:var(--mu);font-size:.76rem}.row .go{margin-left:auto;color:var(--mu);font-size:1.1rem}
+.row .nm{font-weight:700}
+.lh{display:flex;justify-content:space-between;align-items:center;margin:.1rem .3rem .5rem;color:var(--mu);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.9rem;padding:.55rem 1.1rem;border-radius:.7rem;border:1px solid var(--bd);background:var(--s1);font-weight:700}
+.btn .i{font-size:1.15rem}.btn.pri{background:var(--tx);color:var(--bg)}.btn.dng{color:var(--storm);border-color:var(--storm)}.btn.armed{background:var(--storm);color:var(--bg);border-color:var(--storm)}.btn.sm{min-height:2.3rem;padding:.3rem .8rem;font-size:.85rem}
+.lb{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--mu);font-weight:700;margin:0 0 .35rem}
+.in{width:100%;font-size:max(16px,1rem);padding:.65rem .85rem;min-height:2.9rem;border-radius:.6rem;background:var(--in);border:1px solid var(--bd);color:var(--tx);font-family:inherit}
+.in:focus{outline:3px solid var(--ac);outline-offset:0}textarea.in{min-height:4.6rem;resize:none}
+.fld{margin-bottom:.9rem}
+.eg{display:grid;grid-template-columns:1fr 1fr;gap:0 1.6rem}
+.sec{font-size:.7rem;font-weight:700;color:var(--ac);text-transform:uppercase;letter-spacing:.1em;margin:.2rem 0 .7rem}
+.eh{display:flex;align-items:center;gap:1rem;margin-bottom:1rem}.eh .av{width:3.6rem;height:3.6rem;font-size:1.5rem}.eh .in{font-size:max(16px,1.4rem);font-weight:700}
+.seg{display:flex;background:var(--in);border:1px solid var(--bd);border-radius:.7rem;padding:.15rem;gap:.15rem}
+.seg button{flex:1;border:0;background:none;border-radius:.5rem;min-height:2.4rem;font-weight:700;color:var(--mu);font-size:.88rem;padding:0 .5rem}
+.seg button.on{background:var(--tx);color:var(--bg)}
+.st{display:inline-flex;align-items:center;background:var(--in);border:1px solid var(--bd);border-radius:.7rem;overflow:hidden;flex:none}
+.st button{width:3rem;height:2.9rem;border:0;background:var(--s3);display:grid;place-items:center;font-size:1.2rem}
+.st output{min-width:4.6rem;text-align:center;font-weight:700;font-size:1.1rem;padding:0 .2rem}.st output small{color:var(--mu);font-weight:500;font-size:.75rem}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:1rem;width:100%;text-align:left;background:var(--s2);border:1px solid var(--ln2);border-radius:.7rem;padding:.65rem .9rem;margin-bottom:.5rem}
+.sw b{font-weight:700}.sw small{display:block;color:var(--mu);font-size:.74rem;margin-top:.1rem}
+.sw i{flex:none;width:2.7rem;height:1.6rem;border-radius:1rem;background:var(--track);position:relative;transition:background .2s}
+.sw i:after{content:"";position:absolute;top:.2rem;left:.2rem;width:1.2rem;height:1.2rem;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(43,11,0,.35);transition:left .2s}
+.sw[aria-checked=true] i{background:var(--ac)}.sw[aria-checked=true] i:after{left:1.3rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.2rem,1fr));gap:.5rem}
+.tile{display:flex;align-items:center;gap:.55rem;text-align:left;border:1px solid var(--ln2);background:var(--s2);border-radius:.7rem;padding:.55rem .7rem;min-height:3rem}
+.tile .i{font-size:1.3rem;color:var(--mu)}.tile .t1{font-weight:700;font-size:.88rem;line-height:1.1}.tile .t2{font-size:.72rem;color:var(--mu)}.tile .t2.over{color:var(--storm);font-weight:700}
+.tile.on{border:1.5px solid var(--ac);background:var(--sel)}.tile.on .i{color:var(--ac)}
+.now{background:var(--s2);border:1px solid var(--ln2);border-radius:.7rem;padding:.7rem .85rem;margin-bottom:.9rem}
+.now .lb{margin-bottom:.4rem}
+.area{margin-bottom:1.1rem}.area:first-child{padding-top:.25rem}.area h3{margin:0 0 .5rem .1rem;font-size:1rem;color:var(--tx)}
+.sps{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.6rem}
+.sp{display:flex;flex-direction:column;gap:.5rem;text-align:left;background:var(--s1);border:1px solid var(--bd);border-radius:.85rem;padding:.7rem .8rem;min-height:7.6rem;justify-content:flex-start}
+.sp.on{border-color:var(--ac);box-shadow:inset 0 0 0 2px var(--ac)}.sp.over{border-color:var(--storm)}
+.sp .top{display:flex;align-items:center;gap:.5rem;font-weight:700}.sp .top .i{font-size:1.25rem;color:var(--ac)}.sp .top .n{margin-left:auto;font-size:.78rem;color:var(--mu)}.sp.over .n{color:var(--storm)}
+.meter{height:.35rem;border-radius:1rem;background:var(--s3);overflow:hidden}.meter div{height:100%;background:var(--ac)}.sp.over .meter div{background:var(--storm)}
+.av.sm{width:1.9rem;height:1.9rem;font-size:.78rem}.avs{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:auto}
+.tags{display:flex;gap:.3rem;flex-wrap:wrap}.tag{font-size:.64rem;font-weight:700;color:var(--mu);border:1px solid var(--ln2);border-radius:.25rem;padding:.08rem .4rem}
+.rr{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.6rem 0;border-top:1px solid var(--ln)}.rr:first-of-type{border-top:0}
+.rr b{font-weight:700}.rr small{display:block;color:var(--mu);font-size:.74rem}
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;align-items:start}
+.rc h2{display:flex;align-items:center;gap:.6rem;margin:0 0 .6rem;font-size:1.15rem}.rc h2 .i{font-size:1.4rem}
+.k-cold h2 .i{color:var(--cold)}.k-heat h2 .i{color:var(--heat)}.k-wet h2 .i{color:var(--wet)}.k-storm h2 .i{color:var(--storm)}
+.pv{margin-top:.7rem;background:var(--s2);border:1px solid var(--ln2);border-radius:.6rem;padding:.55rem .8rem;font-size:.85rem;color:var(--mu)}.pv b{color:var(--tx)}
+#sheet{position:fixed;inset:0;background:var(--shade);display:grid;place-items:center;z-index:9}
+.sh{background:var(--s1);border:1px solid var(--bd);border-radius:.85rem;padding:1.1rem;width:min(44rem,92vw);max-height:84vh;overflow:auto}
+.shh{display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem}.shh h2{margin:0;font-size:1.3rem}
+.x{border:1px solid var(--bd);background:var(--s2);width:2.6rem;height:2.6rem;border-radius:50%;display:grid;place-items:center;font-size:1.2rem}
+.msg{font-size:.85rem;color:var(--mu);margin-top:.5rem}.msg.err{color:var(--storm);font-weight:700}.msg.ok{color:var(--ok);font-weight:700}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:.72rem}
+
+/* narrow windows (laptop side-by-side, phones): stack the two-column screens and let the page scroll */
+@media (max-width:900px){
+ #dash,#panel{overflow:auto}
+ #dash{display:flex;flex-direction:column}#dash>*{flex:none;min-height:0}.row2{height:auto}
+ .hd{flex-wrap:wrap}.hd .pill{order:3;flex:1 1 100%}
+ .row2{grid-template-columns:1fr!important}.radar{height:15rem}.row2>.card{min-height:11.6rem}
+ .hrs{overflow-x:auto;height:13rem}.hrs #chart{min-width:58rem;flex:none;height:10.5rem}#readout span:last-child{display:none}
+ #prep{min-height:26rem}
+ .split,.rg,.eg{display:flex!important;flex-direction:column}
+ .split>*{flex:none}.pane{overflow:visible}
+}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<!-- Icons: Lucide (https://lucide.dev), ISC license, except the horseshoe -->
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9" /></symbol>
+<symbol id="i-pday" viewBox="0 0 24 24"><path d="M12 2v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="M20 12h2" /> <path d="m19.07 4.93-1.41 1.41" /> <path d="M15.947 12.65a4 4 0 0 0-5.925-4.128" /> <path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6" /></symbol>
+<symbol id="i-pnight" viewBox="0 0 24 24"><path d="M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6z" /> <path d="M18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36" /></symbol>
+<symbol id="i-rain" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /> <path d="M16 14v6" /> <path d="M8 14v6" /> <path d="M12 16v6" /></symbol>
+<symbol id="i-thunder" viewBox="0 0 24 24"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973" /> <path d="m13 12-3 5h4l-3 5" /></symbol>
+<symbol id="i-snow" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /> <path d="M8 15h.01" /> <path d="M8 19h.01" /> <path d="M12 17h.01" /> <path d="M12 21h.01" /> <path d="M16 15h.01" /> <path d="M16 19h.01" /></symbol>
+<symbol id="i-fog" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /> <path d="M16 17H7" /> <path d="M17 21H9" /></symbol>
+<symbol id="i-wind" viewBox="0 0 24 24"><path d="M12.8 19.6A2 2 0 1 0 14 16H2" /> <path d="M17.5 8a2.5 2.5 0 1 1 2 4H2" /> <path d="M9.8 4.4A2 2 0 1 1 11 8H2" /></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7" /></symbol>
+<symbol id="i-thermo" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0" /></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+<symbol id="i-barn" viewBox="0 0 24 24"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11" /> <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z" /> <path d="M6 13h12" /> <path d="M6 17h12" /></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol>
+<symbol id="i-cog" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol>
+<symbol id="i-grass" viewBox="0 0 24 24"><path d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3" /> <path d="M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4" /> <path d="M5 21h14" /></symbol>
+<symbol id="i-fence" viewBox="0 0 24 24"><path d="M4 3 2 5v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z" /> <path d="M6 8h4" /> <path d="M6 18h4" /> <path d="m12 3-2 2v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z" /> <path d="M14 8h4" /> <path d="M14 18h4" /> <path d="m20 3-2 2v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z" /></symbol>
+<symbol id="i-stall" viewBox="0 0 24 24"><path d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16" /> <path d="M2 21h20" /> <path d="M9 12h.01" /></symbol>
+<symbol id="i-lot" viewBox="0 0 24 24"><path d="M5 3a2 2 0 0 0-2 2" /> <path d="M19 3a2 2 0 0 1 2 2" /> <path d="M21 19a2 2 0 0 1-2 2" /> <path d="M5 21a2 2 0 0 1-2-2" /> <path d="M9 3h1" /> <path d="M9 21h1" /> <path d="M14 3h1" /> <path d="M14 21h1" /> <path d="M3 9v1" /> <path d="M21 9v1" /> <path d="M3 14v1" /> <path d="M21 14v1" /></symbol>
+<symbol id="i-arena" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /></symbol>
+<symbol id="i-blanket" viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23" /></symbol>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12q2.5 2 5 0t5 0 5 0 5 0" /> <path d="M2 19q2.5 2 5 0t5 0 5 0 5 0" /> <path d="M2 5q2.5 2 5 0t5 0 5 0 5 0" /></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" /></symbol>
+<symbol id="i-shoe" viewBox="0 0 24 24"><g transform="rotate(180 12 12)"><path d="M6.5 20.5C4.5 17 4 13.5 4 11a8 8 0 0 1 16 0c0 2.5-.5 6-2.5 9.5h-3.2c1.4-2.8 1.7-6 1.7-9.2a3.7 3.7 0 0 0-7.4 0c0 3.2.3 6.4 1.7 9.2z"/><path stroke-width="2.2" d="M6.6 10.5h.01M17.4 10.5h.01M7.4 15.5h.01M16.6 15.5h.01"/></g></symbol>
+</defs></svg>
+
+<div id="app"><nav id="rail"></nav><main id="stage"><section id="dash"></section><section id="panel" hidden></section></main></div>
+<div id="sheet" hidden></div>
+
+<script>
+// ---------- rules (pure; tested by test.js) ----------
+//<logic>
+const DEF_CFG={lightBelow:50,mediumBelow:40,heavyBelow:25,clippedAdj:10,seniorAge:20,seniorAdj:5,thinAdj:5,
+  heat:90,heatSensAdj:10,rainPct:60,windMph:35,thunder:true,stormAlerts:true,nightDim:true};
+const STORM_RE=/tornado|severe thunderstorm|flash flood|flood warning|hail|hurricane|tropical storm|high wind warning|extreme wind|derecho/i;
+// NWS heat index: simple formula first, Rothfusz regression when hot enough, plus NWS humidity adjustments
+function heatIndex(T,R){
+  let h=0.5*(T+61+(T-68)*1.2+R*0.094);
+  if((h+T)/2>=80){
+    h=-42.379+2.04901523*T+10.14333127*R-.22475541*T*R-.00683783*T*T-.05481717*R*R+.00122874*T*T*R+.00085282*T*R*R-.00000199*T*T*R*R;
+    if(R<13&&T>=80&&T<=112)h-=((13-R)/4)*Math.sqrt((17-Math.abs(T-95))/17);
+    else if(R>85&&T>=80&&T<=87)h+=((R-85)/10)*((87-T)/5);
+  }
+  return h;
+}
+function feels(t,rh,w){ // heat index when hot, NWS wind chill when cold and breezy
+  if(t>=80)return heatIndex(t,rh);
+  if(t<=50&&w>3)return 35.74+.6215*t-35.75*w**.16+.4275*t*w**.16;
+  return t;
+}
+function summarize(per,alerts,cfg){
+  const s={low:1e9,hi:-1e9,wind:0,pop:0,wet:false,storm:false,why:[]};
+  for(const p of per){
+    const w=Math.max(0,...(String(p.windSpeed).match(/\d+/g)||[0]).map(Number));
+    const f=feels(p.temperature,p.relativeHumidity?.value??50,w),pop=p.probabilityOfPrecipitation?.value??0;
+    s.low=Math.min(s.low,f);s.hi=Math.max(s.hi,f);s.wind=Math.max(s.wind,w);s.pop=Math.max(s.pop,pop);
+    if(pop>=cfg.rainPct)s.wet=true;
+    if(cfg.thunder&&/thunder/i.test(p.shortForecast))s.storm=true;
+  }
+  if(cfg.stormAlerts)for(const a of alerts)if(STORM_RE.test(a)){s.storm=true;s.why.push(a)}
+  return s;
+}
+// returns [{k:kind, lab:short label, d:detail, sev:0 info|1 watch|2 act now}]
+function horseTasks(h,sp,s,cfg){
+  sp=sp||{};const out=[],indoor=!!sp.indoor,shelter=!!sp.shelter,senior=(+h.age||0)>=cfg.seniorAge;
+  const eff=s.low-(h.clipped?cfg.clippedAdj:0)-(senior?cfg.seniorAdj:0)-(h.thin?cfg.thinAdj:0)-(+h.adj||0);
+  const why=[h.clipped&&'clipped',senior&&'senior',h.thin&&'thin',(+h.adj||0)>0&&'runs cold'].filter(Boolean).join(', ');
+  const b=eff<cfg.heavyBelow?'Heavy blanket':eff<cfg.mediumBelow?'Medium blanket':eff<cfg.lightBelow?'Light blanket':null;
+  const feelTxt=`feels ${Math.round(eff)}°`+(why?` (${why})`:'');
+  if(b)out.push({k:'cold',lab:b,d:(s.wet&&!indoor?'waterproof · ':'')+feelTxt,sev:1});
+  else if(s.wet&&eff<60&&!indoor&&!shelter)out.push({k:'wet',lab:'Rain sheet',d:'',sev:1});
+  const thr=cfg.heat-(h.heatSens?cfg.heatSensAdj:0);
+  if(s.hi>=thr+10)out.push({k:'heat',lab:'Extreme heat',d:indoor?'fans on · cool with water':'bring in · cool with water · fans',sev:2});
+  else if(s.hi>=thr)out.push({k:'heat',lab:'Heat',d:(indoor?'fans on':'shade')+' · extra water',sev:1});
+  if(s.storm&&!indoor)out.push(shelter?{k:'storm',lab:'Storm',d:'make sure run-in is open',sev:0}:{k:'storm',lab:'Storm',d:'bring to safe shelter',sev:2});
+  if(h.noMud&&s.wet&&!indoor)out.push({k:'mud',lab:'Mud',d:'keep off wet turnout',sev:1});
+  return out;
+}
+function iconFor(txt,day){
+  const f=String(txt||'');
+  return /thunder/i.test(f)?'thunder':/snow|sleet|ice|flurr|wintry/i.test(f)?'snow':/rain|shower|drizzle/i.test(f)?'rain':/fog|haze|smoke|mist/i.test(f)?'fog':
+    /partly|mostly sunny|mostly clear|few clouds/i.test(f)?(day?'pday':'pnight'):/cloud|overcast/i.test(f)?'cloud':day?'sun':'moon';
+}
+// sunrise equation; ymd = local date 'YYYY-MM-DD'
+function sunTimes(lat,lon,ymd){
+  const [y,m,d]=ymd.split('-').map(Number),R=Math.PI/180;
+  const n=Math.ceil(Date.UTC(y,m-1,d,12)/864e5+2440587.5-2451545.0+0.0008);
+  const Js=n-lon/360,M=(357.5291+0.98560028*Js)%360;
+  const C=1.9148*Math.sin(M*R)+0.02*Math.sin(2*M*R)+0.0003*Math.sin(3*M*R);
+  const L=(M+C+180+102.9372)%360,Jt=2451545.0+Js+0.0053*Math.sin(M*R)-0.0069*Math.sin(2*L*R);
+  const sd=Math.sin(L*R)*Math.sin(23.4397*R);
+  const cw=(Math.sin(-0.833*R)-Math.sin(lat*R)*sd)/(Math.cos(lat*R)*Math.cos(Math.asin(sd)));
+  if(cw>1||cw<-1)return null; // polar day/night
+  const w=Math.acos(cw)/R/360,ms=j=>new Date((j-2440587.5)*864e5);
+  return {rise:ms(Jt-w),set:ms(Jt+w)};
+}
+//</logic>
+
+// ---------- helpers / state ----------
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ico=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const uid=()=>Math.random().toString(36).slice(2,8);
+const KEY='ranchweather.v2',WXKEY='ranchweather.wx',BOOT=Date.now();
+const DEF=()=>({v:2,name:'Lucky Lee Ranch',zip:'30439',pin:null,loc:null,cfg:{...DEF_CFG},spaces:[],horses:[]});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
+S=Object.assign(DEF(),S||{});S.cfg={...DEF_CFG,...S.cfg};
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+let WX=null;try{WX=JSON.parse(localStorage.getItem(WXKEY))}catch{}
+let route='weather',sel={h:null,sp:null},netErr='',lastTry=0,fails=0,busy=false,chartSel=0,pillIdx=0,lastTouch=Date.now();
+
+const tz=()=>S.loc?.tz||Intl.DateTimeFormat().resolvedOptions().timeZone;
+const fmt=(d,o)=>new Date(d).toLocaleString('en-US',{timeZone:tz(),...o});
+const tm=d=>fmt(d,{hour:'numeric',minute:'2-digit'});
+const tmS=d=>tm(d).replace(/\s*([AP])M/,(m,a)=>a.toLowerCase());
+const hrS=d=>fmt(d,{hour:'numeric'}).replace(/\s*([AP])M/,(m,a)=>a.toLowerCase());
+const ymd=()=>fmt(Date.now(),{year:'numeric',month:'2-digit',day:'2-digit'}).replace(/(\d+)\/(\d+)\/(\d+)/,'$3-$1-$2');
+const windOf=p=>Math.max(0,...(String(p.windSpeed).match(/\d+/g)||[0]).map(Number));
+const livePer=()=>(WX?.per||[]).filter(p=>new Date(p.endTime)>Date.now()).slice(0,24);
+const alertNames=()=>(WX?.alerts||[]).map(a=>a.event);
+const spaceOf=h=>S.spaces.find(s=>s.id===h.space);
+const occ=id=>S.horses.filter(h=>h.space===id);
+const areaOf=s=>(s.area||'').trim()||'Other';
+const areas=()=>[...new Set(S.spaces.map(areaOf))];
+const ordered=()=>areas().flatMap(a=>S.spaces.filter(s=>areaOf(s)===a));
+const TYPES={pasture:['Pasture','grass'],paddock:['Paddock','fence'],stall:['Stall','stall'],lot:['Dry lot','lot'],arena:['Arena','arena']};
+const typeIcon=t=>TYPES[t]?.[1]||'fence';
+const avatar=(h,c='')=>`<div class="av ${c}" data-hi="${h.id}">${esc((h.name||'?').trim()[0]?.toUpperCase()||'?')}</div>`;
+const tempHue=t=>`hsl(${Math.round(215-Math.min(100,Math.max(0,t))*2.0)} 55% var(--tl))`;
+const compass=d=>['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(d/22.5)%16];
+const KIND_ICON={cold:'blanket',wet:'drop',heat:'thermo',storm:'bolt',mud:'wave'};
+const chip=t=>`<span class="chip ${t.k} sev${t.sev}">${ico(KIND_ICON[t.k])}<span class="tx"><b>${esc(t.lab)}</b>${t.d?`<em>${esc(t.d)}</em>`:''}</span></span>`;
+const wxColor=ic=>ic==='thunder'?'var(--storm)':ic==='rain'?'var(--wet)':ic==='snow'?'var(--cold)':'var(--tx)';
+
+// ---------- weather data ----------
+const J=async(u,t=15000)=>{const c=new AbortController(),id=setTimeout(()=>c.abort(),t);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(String(r.status));return await r.json()}finally{clearTimeout(id)}};
+const retry=async(f,n=3)=>{for(let i=0;;i++){try{return await f()}catch(e){if(e.message==='404'||i>=n-1)throw e;await new Promise(r=>setTimeout(r,1500*(i+1)))}}};
+async function locate(){
+  let lat,lon;
+  if(S.pin){lat=S.pin.lat;lon=S.pin.lon} // exact ranch spot; changing the ZIP in Setup clears it
+  else{const z=await retry(()=>J('https://api.zippopotam.us/us/'+S.zip.trim()));lat=+(+z.places[0].latitude).toFixed(4);lon=+(+z.places[0].longitude).toFixed(4)}
+  const p=(await retry(()=>J(`https://api.weather.gov/points/${lat},${lon}`))).properties;
+  let st=[];try{st=(await J(p.observationStations)).features.slice(0,4).map(f=>f.properties.stationIdentifier)}catch{}
+  S.loc={zip:S.zip,lat,lon,city:p.relativeLocation.properties.city,state:p.relativeLocation.properties.state,tz:p.timeZone,office:p.gridId,hourly:p.forecastHourly,st,at:Date.now()};
+  save();
+}
+const mph=q=>q?.value==null?null:q.value*(/km_h/.test(q.unitCode)?.621371:/m_s/.test(q.unitCode)?2.23694:1);
+const c2f=q=>q?.value==null?null:q.value*9/5+32;
+async function getObs(){
+  const rs=await Promise.all((S.loc.st||[]).map(async id=>{
+    try{
+      const o=(await J(`https://api.weather.gov/stations/${id}/observations/latest`,10000)).properties,t=c2f(o.temperature);
+      if(t==null||Date.now()-new Date(o.timestamp)>90*60000)return null;
+      return {station:id,ts:o.timestamp,temp:Math.round(t),rh:o.relativeHumidity?.value,wind:mph(o.windSpeed)??0,gust:mph(o.windGust),dir:o.windDirection?.value,
+        feel:c2f(o.heatIndex)??c2f(o.windChill)??t,press:o.barometricPressure?.value?o.barometricPressure.value/3386.389:null,desc:o.textDescription};
+    }catch{return null}
+  }));
+  const ok=rs.filter(Boolean);if(!ok.length)return null;
+  const newest=Math.max(...ok.map(o=>+new Date(o.ts)));
+  return ok.find(o=>+new Date(o.ts)>=newest-20*60000); // nearest station, unless a neighbour is clearly fresher
+}
+async function refresh(){
+  if(busy)return;busy=true;lastTry=Date.now();
+  try{
+    if(!S.loc||S.loc.zip!==S.zip||Date.now()-S.loc.at>6048e5)await locate();
+    const [hr,al,ob]=await Promise.allSettled([retry(()=>J(S.loc.hourly)),retry(()=>J(`https://api.weather.gov/alerts/active?point=${S.loc.lat},${S.loc.lon}`),2),getObs()]);
+    if(hr.status!=='fulfilled')throw hr.reason;
+    const per=hr.value.properties.periods.slice(0,48).map(p=>({startTime:p.startTime,endTime:p.endTime,isDaytime:p.isDaytime,temperature:p.temperature,
+      probabilityOfPrecipitation:{value:p.probabilityOfPrecipitation?.value??0},relativeHumidity:{value:p.relativeHumidity?.value??50},windSpeed:p.windSpeed,windDirection:p.windDirection,shortForecast:p.shortForecast}));
+    WX={per,at:Date.now(),
+      alerts:al.status==='fulfilled'?al.value.features.map(f=>({event:f.properties.event,until:f.properties.ends||f.properties.expires})):(WX?.alerts||[]),
+      obs:ob.status==='fulfilled'?ob.value:WX?.obs||null,alertsOk:al.status==='fulfilled'};
+    localStorage.setItem(WXKEY,JSON.stringify(WX));
+    netErr='';fails=0;setRadar();
+  }catch(e){fails++;netErr=e.message==='404'?'ZIP code not found':'Can’t reach the weather service'}
+  busy=false;if(route==='weather')renderDash();else if(route==='setup')paintPanel();
+}
+function setRadar(){
+  if(!S.loc)return;
+  const u=`https://embed.windy.com/embed2.html?lat=${S.loc.lat}&lon=${S.loc.lon}&zoom=8&overlay=radar&product=radar&calendar=now&type=map&location=coordinates&marker=true&metricTemp=%C2%B0F&metricWind=mph`;
+  const r=$('radar');if(r&&r.getAttribute('src')!==u)r.src=u;
+}
+function tick(){ // every 30s
+  const wait=!WX?15000:fails?Math.min(30000*2**(fails-1),300000):300000; // 5 min normally, back off when failing
+  if(Date.now()-lastTry>=wait)refresh();
+  const h=+fmt(Date.now(),{hour:'numeric',hour12:false});
+  document.body.classList.toggle('night',S.cfg.nightDim&&(h>=22||h<6));
+  if(h===3&&Date.now()-BOOT>6*36e5)location.reload(); // nightly reload keeps a kiosk fresh
+}
+
+// ---------- weather screen ----------
+function mountDash(){
+  $('dash').innerHTML=`<header class="hd" id="hd"></header>
+   <div class="row2"><div class="card" id="now"></div><div class="radar"><iframe id="radar" title="Radar" loading="eager"></iframe></div></div>
+   <div class="card hrs"><div id="readout"></div><div id="chart"></div></div>
+   <div class="card prep" id="prep"></div>`;
+  const ch=$('chart'),pick=e=>{const r=ch.getBoundingClientRect(),n=livePer().length;if(!n)return;
+    const pad=Math.max(22,r.width/n/2);chartSel=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-pad)/((r.width-2*pad)/Math.max(1,n-1)))));drawChart();clearTimeout(pick.t);pick.t=setTimeout(()=>{chartSel=0;drawChart()},12000)};
+  ch.addEventListener('pointerdown',pick);ch.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')pick(e)});
+  setRadar();
+}
+function statusItems(){
+  const it=[],c=S.cfg,per=livePer();
+  const stale=!WX||Date.now()-WX.at>20*60000;
+  if(stale&&WX)it.push({k:'warn',i:'alert',t:`Weather is ${Math.round((Date.now()-WX.at)/60000)} min old — reconnecting`});
+  for(const a of WX?.alerts||[])it.push({k:'bad',i:'alert',t:a.event+(a.until?` · until ${fmt(a.until,{weekday:'short',hour:'numeric',minute:'2-digit'})}`:'')});
+  if(per.length){
+    const s=summarize(per,alertNames(),c);
+    if(s.wind>=c.windMph)it.push({k:'warn',i:'wind',t:`Wind up to ${s.wind} mph — check shelters, fencing, loose items`});
+    if(S.horses.length){
+      const n=S.horses.filter(h=>horseTasks(h,spaceOf(h),s,c).length).length;
+      it.push(n?{k:'warn',i:'blanket',t:`${n} of ${S.horses.length} horses need prep in the next 24 hours`}:{k:'ok',i:'check',t:'All clear — nothing needed for the next 24 hours'});
+    }else it.push({k:'info',i:'barn',t:'Add your horses and pastures to get a prep list'});
+  }else it.push({k:'info',i:'refresh',t:netErr||'Loading forecast…'});
+  return it;
+}
+function paintPill(){
+  const el=$('pill');if(!el)return;const it=statusItems();pillIdx%=it.length;const x=it[pillIdx];
+  el.className='pill '+x.k;el.innerHTML=`${ico(x.i)}<span>${esc(x.t)}</span>${it.length>1?`<em>${pillIdx+1}/${it.length}</em>`:''}`;
+}
+function paintClock(){
+  const el=$('clock');if(!el)return;
+  const m=tm(Date.now()).match(/^(.*?)\s*([AP]M)$/)||[0,tm(Date.now()),''];
+  el.innerHTML=`<b>${m[1]}</b><small>${m[2]}</small><div>${fmt(Date.now(),{weekday:'long',month:'long',day:'numeric'})}</div>`;
+}
+function paintHeader(){
+  const stale=WX&&Date.now()-WX.at>20*60000;
+  $('hd').innerHTML=`<div class="brand"><img class="logo" src="logo.png" alt="" onerror="this.remove()"><div><div class="rn">${esc(S.name)}</div>
+   <div class="rl ${stale?'stale':''}">${S.loc?esc(S.loc.city+', '+S.loc.state):'Locating…'}${WX?` · updated ${tm(WX.at)}`:''}</div></div></div>
+   <div class="pill" id="pill"></div><div class="clk" id="clock"></div>`;
+  paintPill();paintClock();
+}
+function paintNow(){
+  const per=livePer(),o=WX?.obs,p0=per[0],el=$('now');
+  if(!p0){el.innerHTML=`<div class="empty">${esc(netErr||'Loading weather…')}</div>`;return}
+  const sun=S.loc?sunTimes(S.loc.lat,S.loc.lon,ymd()):null,day=sun?(Date.now()>sun.rise&&Date.now()<sun.set):p0.isDaytime;
+  const txt=o?.desc||p0.shortForecast,ic=iconFor(txt,day),temp=o?o.temp:p0.temperature;
+  const wind=o?o.wind:windOf(p0),dir=o?.dir!=null?compass(o.dir):p0.windDirection,rh=o?.rh!=null?Math.round(o.rh):p0.relativeHumidity.value;
+  const feel=Math.round(o?o.feel:feels(p0.temperature,rh,wind)),ts=per.map(p=>p.temperature);
+  el.innerHTML=`<div class="nt"><svg class="i wi" style="color:${wxColor(ic)}"><use href="#i-${ic}"/></svg><div class="big">${temp}°</div>
+    <div><div class="nc">${esc(txt)}</div><div class="nf">Feels like ${feel}°</div></div></div>
+   <div class="stats"><div class="stat"><span>Wind${o?.gust>wind+4?` · gust ${Math.round(o.gust)}`:''}</span><b>${esc(dir||'')} ${Math.round(wind)}</b> <small>mph</small></div>
+    <div class="stat"><span>Humidity</span><b>${rh}%</b></div>
+    <div class="stat"><span>Next 24 h</span><b>${Math.min(...ts)}° – ${Math.max(...ts)}°</b></div>
+    <div class="stat"><span>Daylight</span><b>${sun?tmS(sun.rise)+' – '+tmS(sun.set):'—'}</b></div></div>
+   <div class="src">${o?`Measured at ${esc(o.station)} · ${tm(o.ts)}`:'From forecast (no live station reading)'}</div>`;
+}
+function drawChart(){
+  const box=$('chart'),per=livePer();if(!box||!box.clientWidth)return;
+  const W=box.clientWidth,H=box.clientHeight,c=S.cfg,N=per.length,ro=$('readout');
+  if(!N){box.innerHTML='';ro.innerHTML='';return}
+  chartSel=Math.min(chartSel,N-1);
+  const pad=Math.max(22,W/N/2),rows=64,top=4,bot=H-rows-2,x=i=>pad+i*(W-2*pad)/Math.max(1,N-1);
+  const ts=per.map(p=>p.temperature);let lo=Math.min(...ts),hi=Math.max(...ts);
+  if(c.lightBelow>lo-8&&c.lightBelow<hi+8){lo=Math.min(lo,c.lightBelow);hi=Math.max(hi,c.lightBelow)}
+  if(c.heat>lo-8&&c.heat<hi+8){lo=Math.min(lo,c.heat);hi=Math.max(hi,c.heat)}
+  if(hi-lo<12){const m=(hi+lo)/2;lo=m-6;hi=m+6}
+  const y=t=>bot-4-(t-lo)/(hi-lo)*(bot-top-10);
+  let g='';
+  per.forEach((p,i)=>{ // storm hour bands + rain bars
+    if(/thunder/i.test(p.shortForecast))g+=`<rect x="${x(i)-W/N/2}" y="0" width="${W/N}" height="${H}" style="fill:var(--storm);fill-opacity:.15"/>`;
+    const pop=p.probabilityOfPrecipitation.value;if(pop>=10){const bh=pop/100*(bot-top);g+=`<rect x="${x(i)-7}" y="${bot-bh}" width="14" height="${bh}" rx="3" style="fill:var(--wet);fill-opacity:.3"/>`;
+      if(pop>=30)g+=`<text x="${x(i)}" y="${bot-bh-3}" text-anchor="middle" font-size="9.5" font-weight="700" style="fill:var(--wet)">${pop}</text>`}
+  });
+  [[c.lightBelow,'#6cb0e8','Blanket '+c.lightBelow+'°'],[c.heat,'#ef7b45','Heat '+c.heat+'°']].forEach(([v,col,l])=>{
+    if(v>lo&&v<hi)g+=`<line x1="${pad}" x2="${W-pad}" y1="${y(v)}" y2="${y(v)}" style="stroke:${col};stroke-opacity:.7" stroke-width="1.5" stroke-dasharray="4 5"/><text x="${W-pad}" y="${y(v)-4}" text-anchor="end" font-size="10" font-weight="700" style="fill:${col}">${l}</text>`});
+  let d=`M${x(0)},${y(ts[0])}`;for(let i=1;i<N;i++){const mx=(x(i-1)+x(i))/2;d+=`C${mx},${y(ts[i-1])} ${mx},${y(ts[i])} ${x(i)},${y(ts[i])}`}
+  g+=`<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ac);stop-opacity:.32"/><stop offset="1" style="stop-color:var(--ac);stop-opacity:0"/></linearGradient></defs>
+    <path d="${d}L${x(N-1)},${bot}L${x(0)},${bot}Z" fill="url(#ag)"/><path d="${d}" fill="none" style="stroke:var(--tx)" stroke-width="2.4" stroke-linejoin="round"/>`;
+  const sx=x(chartSel);
+  g+=`<rect x="${sx-W/N/2}" y="0" width="${W/N}" height="${H}" rx="4" style="fill:var(--tx);fill-opacity:.08"/><circle cx="${sx}" cy="${y(ts[chartSel])}" r="5.5" style="fill:var(--ac);stroke:var(--s1)" stroke-width="2.5"/>`;
+  per.forEach((p,i)=>{
+    const day=p.isDaytime,ic=iconFor(p.shortForecast,day),xi=x(i);
+    g+=`<text x="${xi}" y="${H-50}" text-anchor="middle" font-size="11" font-weight="${i===chartSel?700:500}" style="fill:${i===chartSel?'var(--tx)':'var(--mu)'}">${i?hrS(p.startTime):'Now'}</text>
+     <use href="#i-${ic}" x="${xi-9}" y="${H-44}" width="18" height="18" fill="none" style="stroke:${wxColor(ic)}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+     <text x="${xi}" y="${H-10}" text-anchor="middle" font-size="13.5" font-weight="700" style="fill:${tempHue(p.temperature)}">${p.temperature}°</text>`});
+  box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="-apple-system,system-ui,sans-serif">${g}</svg>`;
+  const p=per[chartSel],w=windOf(p),ic=iconFor(p.shortForecast,p.isDaytime);
+  ro.innerHTML=`<div class="t">${chartSel?fmt(p.startTime,{weekday:'short',hour:'numeric'}):'This hour'}</div>${ico(ic)}<span><b>${p.temperature}°</b>feels ${Math.round(feels(p.temperature,p.relativeHumidity.value,w))}°</span>
+   <span><b>${p.probabilityOfPrecipitation.value}%</b>rain</span><span><b>${esc(p.windDirection||'')} ${w}</b>mph</span><span><b>${p.relativeHumidity.value}%</b>humidity</span><span>${esc(p.shortForecast)}</span>`;
+}
+function paintPrep(){
+  const el=$('prep'),per=livePer(),sc=el.querySelector('.pgrid')?.scrollTop||0;
+  if(!S.horses.length){
+    el.innerHTML=`<div class="empty"><h3>Set up your ranch</h3><p>Add your pastures and stalls, then your horses. Each horse gets a prep list for the next 24 hours based on the forecast and the rules you choose.</p>
+     <div><button class="btn pri" data-a="go" data-r="ranch">${ico('barn')}Add pastures &amp; stalls</button> <button class="btn pri" data-a="go" data-r="horses">${ico('shoe')}Add horses</button> <button class="btn" data-a="sample">Load sample data</button></div></div>`;return}
+  if(!per.length){el.innerHTML=`<div class="empty">Waiting for the forecast…</div>`;return}
+  const s=summarize(per,alertNames(),S.cfg),groups=ordered().map(sp=>({sp,hs:occ(sp.id)})).filter(g=>g.hs.length);
+  const un=S.horses.filter(h=>!spaceOf(h));if(un.length)groups.push({sp:{name:'Not placed yet',type:'none'},hs:un});
+  const counts={};let any=false;
+  const cols=groups.map(({sp,hs})=>{
+    const rows=hs.map(h=>{const t=horseTasks(h,sp,s,S.cfg);t.forEach(x=>{counts[x.lab]=(counts[x.lab]||0)+1;any=true});
+      return `<div class="hr1">${avatar(h)}<div><div class="hn">${esc(h.name)}${h.age?`<small>${esc(h.age)} yr${h.breed?' · '+esc(h.breed):''}</small>`:''}</div>
+        <div class="chips">${t.length?t.map(chip).join(''):`<span class="chip ok">${ico('check')}Nothing needed</span>`}</div></div></div>`}).join('');
+    const over=sp.cap&&hs.length>sp.cap;
+    return `<div class="col"><div class="ch">${ico(typeIcon(sp.type))}${esc(sp.name)}${sp.cap?`<span class="n ${over?'over':''}">${hs.length}/${sp.cap}${over?' · over':''}</span>`:''}</div>${rows}</div>`}).join('');
+  const sum=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([l,n])=>`<span class="chip ${(['Heat','Extreme heat'].includes(l)?'heat':l==='Storm'?'storm':l==='Mud'?'mud':l==='Rain sheet'?'wet':'cold')}"><b>${n} ×</b> ${esc(l)}</span>`).join('');
+  el.innerHTML=`<div class="ph2"><h2>Barn board</h2><small>next 24 hours</small><div class="sum">${any?sum:`<span class="chip ok" style="color:var(--ok)">${ico('check')}All clear</span>`}</div></div><div class="pgrid">${cols}</div>`;
+  el.querySelector('.pgrid').scrollTop=sc;
+}
+function renderDash(){paintHeader();paintNow();paintPrep();drawChart()}
+
+// ---------- panel (management) screens ----------
+const getp=p=>{const [k,id,f]=p.split('|');return (k==='h'?S.horses.find(x=>x.id===id):k==='sp'?S.spaces.find(x=>x.id===id):k==='cfg'?S.cfg:S)?.[f]};
+function setp(p,v){
+  const [k,id,f]=p.split('|'),o=k==='h'?S.horses.find(x=>x.id===id):k==='sp'?S.spaces.find(x=>x.id===id):k==='cfg'?S.cfg:S;if(!o)return;
+  o[f]=v;
+  if(k==='cfg'){const c=S.cfg; // keep light >= medium >= heavy
+    if(f==='lightBelow'){c.mediumBelow=Math.min(c.mediumBelow,c.lightBelow);c.heavyBelow=Math.min(c.heavyBelow,c.mediumBelow)}
+    if(f==='mediumBelow'){c.lightBelow=Math.max(c.lightBelow,c.mediumBelow);c.heavyBelow=Math.min(c.heavyBelow,c.mediumBelow)}
+    if(f==='heavyBelow'){c.mediumBelow=Math.max(c.mediumBelow,c.heavyBelow);c.lightBelow=Math.max(c.lightBelow,c.mediumBelow)}}
+  save();
+}
+const fld=(l,h)=>`<div class="fld"><label class="lb">${l}</label>${h}</div>`;
+const txt=(p,ph='')=>`<input class="in" data-p="${p}" value="${esc(getp(p))}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="words">`;
+const area=(p,ph)=>`<textarea class="in" data-p="${p}" placeholder="${esc(ph)}">${esc(getp(p))}</textarea>`;
+const seg=(p,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-a="seg" data-p="${p}" data-v="${v}" class="${getp(p)===v?'on':''}">${l}</button>`).join('')}</div>`;
+const sw=(p,l,sub)=>`<button class="sw" role="switch" aria-checked="${!!getp(p)}" data-a="tog" data-p="${p}"><span><b>${l}</b>${sub?`<small>${sub}</small>`:''}</span><i></i></button>`;
+const stp=(p,{min=0,max=99,unit='',by=1}={})=>`<div class="st"><button data-a="stp" data-p="${p}" data-d="-${by}" data-min="${min}" data-max="${max}" aria-label="Decrease">${ico('minus')}</button><output>${getp(p)??0}<small>${unit}</small></output><button data-a="stp" data-p="${p}" data-d="${by}" data-min="${min}" data-max="${max}" aria-label="Increase">${ico('plus')}</button></div>`;
+const rr=(l,sub,ctl)=>`<div class="rr"><div><b>${l}</b>${sub?`<small>${sub}</small>`:''}</div>${ctl}</div>`;
+
+function viewHorses(){
+  const hs=[...S.horses].sort((a,b)=>a.name.localeCompare(b.name)),h=S.horses.find(x=>x.id===sel.h);
+  const list=hs.map(x=>`<button class="row ${x.id===sel.h?'on':''}" data-a="selH" data-id="${x.id}">${avatar(x)}<div><div class="nm" data-hn="${x.id}">${esc(x.name)||'Unnamed'}</div><div class="sub">${esc(spaceOf(x)?.name||'Not placed')}${x.age?' · '+esc(x.age)+' yr':''}</div></div><span class="go">${ico('chev')}</span></button>`).join('');
+  let ed=`<div class="empty">${S.horses.length?'Pick a horse to edit':'No horses yet'}<button class="btn pri" data-a="addH">${ico('plus')}Add your first horse</button></div>`;
+  if(h){
+    const per=livePer(),s=per.length?summarize(per,alertNames(),S.cfg):null,t=s?horseTasks(h,spaceOf(h),s,S.cfg):[];
+    const tiles=ordered().map(sp=>{const n=occ(sp.id).length,over=sp.cap&&(n>=sp.cap&&h.space!==sp.id);return `<button class="tile ${h.space===sp.id?'on':''}" data-a="place" data-h="${h.id}" data-s="${sp.id}">${ico(typeIcon(sp.type))}<div><div class="t1">${esc(sp.name)}</div><div class="t2 ${over?'over':''}">${n}/${sp.cap}${over?' · full':''}</div></div></button>`}).join('');
+    ed=`<div class="eh">${avatar(h)}<div style="flex:1">${txt(`h|${h.id}|name`,'Horse name')}</div></div>
+     <div class="eg"><div>
+       <div class="sec">About</div>
+       <div class="fld" style="display:flex;gap:1rem;align-items:flex-end"><div><label class="lb">Age</label>${stp(`h|${h.id}|age`,{min:0,max:45,unit:' yr'})}</div><div style="flex:1"><label class="lb">Sex</label>${seg(`h|${h.id}|sex`,[['Mare','Mare'],['Gelding','Gelding'],['Stallion','Stallion']])}</div></div>
+       ${fld('Breed',txt(`h|${h.id}|breed`,'e.g. Quarter Horse'))}${fld('Color / markings',txt(`h|${h.id}|color`,'e.g. Bay, white star'))}
+       <div class="sec" style="margin-top:1.2rem">Where they live</div>
+       <div class="tiles">${tiles||'<div class="msg">Add pastures and stalls on the Ranch screen first.</div>'}<button class="tile ${!spaceOf(h)?'on':''}" data-a="place" data-h="${h.id}" data-s="">${ico('x')}<div><div class="t1">Not placed</div></div></button></div>
+     </div><div>
+       <div class="sec">Care needs</div>
+       ${sw(`h|${h.id}|clipped`,'Clipped','Counts colder for blankets')}${sw(`h|${h.id}|thin`,'Hard keeper / underweight','Counts colder for blankets')}
+       ${sw(`h|${h.id}|heatSens`,'Heat sensitive','Gets heat warnings sooner')}${sw(`h|${h.id}|noMud`,'No muddy turnout','Warns when it’s wet')}
+       <div class="fld" style="margin-top:.2rem">${rr('Runs cold','Extra °F colder than normal (negative = hardy)',stp(`h|${h.id}|adj`,{min:-15,max:25,unit:'°F'}))}</div>
+       ${fld('Feed &amp; medications',area(`h|${h.id}|feed`,'Feed, supplements, meds…'))}${fld('Notes',area(`h|${h.id}|notes`,'Vet, farrier, quirks…'))}
+     </div></div>
+     <div class="now"><label class="lb">Needs right now</label><div class="chips">${s?(t.length?t.map(chip).join(''):`<span class="chip ok">${ico('check')}Nothing needed in the next 24 hours</span>`):'Waiting for forecast…'}</div></div>
+     <button class="btn dng" data-a="delH" data-danger data-id="${h.id}">${ico('trash')}Delete ${esc(h.name)}</button>`;
+  }
+  return `<div class="ph"><div><h1>Horses</h1><p>${S.horses.length} horses · changes save automatically</p></div><button class="btn pri" data-a="addH">${ico('plus')}Add horse</button></div>
+   <div class="split"><div class="card pane lst"><div class="lh"><span>All horses</span></div>${list||'<div class="msg" style="padding:.5rem">Nothing here yet.</div>'}</div><div class="card pane ed">${ed}</div></div>`;
+}
+function viewRanch(){
+  const sp=S.spaces.find(x=>x.id===sel.sp),total=S.spaces.reduce((a,s)=>a+(+s.cap||0),0),un=S.horses.filter(h=>!spaceOf(h));
+  const grp=areas().map(a=>`<div class="area"><h3>${esc(a)}</h3><div class="sps">${S.spaces.filter(s=>areaOf(s)===a).map(s=>{
+    const hs=occ(s.id),over=s.cap&&hs.length>s.cap;
+    return `<button class="sp ${s.id===sel.sp?'on':''} ${over?'over':''}" data-a="selSp" data-id="${s.id}"><div class="top">${ico(typeIcon(s.type))}${esc(s.name)}<span class="n">${hs.length}/${s.cap}</span></div>
+     <div class="meter"><div style="width:${Math.min(100,s.cap?hs.length/s.cap*100:0)}%"></div></div>
+     ${s.indoor||s.shelter||s.fan?`<div class="tags">${s.indoor?'<span class="tag">Indoors</span>':''}${s.shelter?'<span class="tag">Run-in</span>':''}${s.fan?'<span class="tag">Fans</span>':''}</div>`:''}
+     <div class="avs">${hs.slice(0,8).map(h=>avatar(h,'sm')).join('')}${hs.length>8?`<div class="av sm" style="background:var(--s3)">+${hs.length-8}</div>`:''}</div></button>`}).join('')}</div></div>`).join('');
+  const unp=un.length?`<div class="area"><h3>Not placed yet</h3><div class="card" style="padding:.6rem">${un.map(h=>`<button class="row" data-a="moveH" data-id="${h.id}">${avatar(h,'sm')}<span class="nm">${esc(h.name)}</span><span class="go sub">Place…</span></button>`).join('')}</div></div>`:'';
+  let ed=`<div class="empty">${S.spaces.length?'Pick a pasture or stall to edit':'No pastures or stalls yet'}<button class="btn pri" data-a="addSp">${ico('plus')}Add a pasture or stall</button></div>`;
+  if(sp){
+    const hs=occ(sp.id);
+    ed=`<div class="eh"><div style="flex:1">${txt(`sp|${sp.id}|name`,'Name')}</div></div>
+     ${fld('Type',seg(`sp|${sp.id}|type`,Object.entries(TYPES).map(([k,v])=>[k,v[0]])))}
+     <div class="fld" style="display:flex;gap:1rem"><div style="flex:1"><label class="lb">Area</label><input class="in" list="areas" data-p="sp|${sp.id}|area" value="${esc(sp.area)}" placeholder="e.g. North side, Main barn"><datalist id="areas">${areas().map(a=>`<option value="${esc(a)}">`).join('')}</datalist></div>
+       <div><label class="lb">Holds</label>${stp(`sp|${sp.id}|cap`,{min:1,max:40,unit:' horses'})}</div></div>
+     ${sw(`sp|${sp.id}|indoor`,'Indoors / under a roof','Horses here are protected from rain, mud and storms')}${sw(`sp|${sp.id}|shelter`,'Has a run-in shelter','Rain sheets and storm moves are skipped or softened')}${sw(`sp|${sp.id}|fan`,'Fans or cooling','Heat tips say “fans on”')}
+     <div class="sec" style="margin-top:1rem">Living here (${hs.length}/${sp.cap})</div>
+     ${hs.map(h=>`<div class="row" style="cursor:default">${avatar(h,'sm')}<span class="nm">${esc(h.name)}</span><button class="btn sm" style="margin-left:auto" data-a="moveH" data-id="${h.id}">Move…</button></div>`).join('')||'<div class="msg">Empty</div>'}
+     <div style="margin:.7rem 0 1.2rem"><button class="btn" data-a="bringH" data-s="${sp.id}">${ico('plus')}Add a horse here</button></div>
+     <button class="btn dng" data-a="delSp" data-danger data-id="${sp.id}">${ico('trash')}Delete ${esc(sp.name)}</button>`;
+  }
+  return `<div class="ph"><div><h1>Ranch</h1><p>${S.spaces.length} spaces · room for ${total} horses · ${S.horses.length} horses</p></div><button class="btn pri" data-a="addSp">${ico('plus')}Add pasture or stall</button></div>
+   <div class="split" style="grid-template-columns:minmax(0,1fr) 26rem"><div class="pane">${grp||'<div class="card empty">Add your first pasture, paddock or stall.</div>'}${unp}</div><div class="card pane ed">${ed}</div></div>`;
+}
+function viewRules(){
+  const c=S.cfg,per=livePer(),s=per.length?summarize(per,alertNames(),c):null,t0=s?horseTasks({},{},s,c):[];
+  const pv=(h)=>`<div class="pv">${s?h:'Waiting for forecast…'}</div>`;
+  const cfg=(f,o)=>stp('cfg||'+f,o);
+  return `<div class="ph"><div><h1>Weather rules</h1><p>Starting values are common defaults — confirm them with your vet. Everything saves automatically.</p></div>
+    <button class="btn dng" data-a="resetRules" data-danger>Reset to starting values</button></div>
+   <div class="scroll"><div class="rg">
+    <div class="card rc k-cold"><h2>${ico('blanket')}Cold &amp; blankets</h2>
+      ${rr('Light blanket below','Using the lowest “feels like” in 24 h',cfg('lightBelow',{min:-20,max:80,unit:'°F'}))}
+      ${rr('Medium blanket below','',cfg('mediumBelow',{min:-20,max:80,unit:'°F'}))}
+      ${rr('Heavy blanket below','',cfg('heavyBelow',{min:-20,max:80,unit:'°F'}))}
+      ${rr('Clipped horses','Count this much colder',cfg('clippedAdj',{min:0,max:30,unit:'°F'}))}
+      ${rr('Senior horses from age','',cfg('seniorAge',{min:10,max:35,unit:' yr'}))}
+      ${rr('Seniors count colder by','',cfg('seniorAdj',{min:0,max:30,unit:'°F'}))}
+      ${rr('Thin / hard keepers','Count this much colder',cfg('thinAdj',{min:0,max:30,unit:'°F'}))}
+      ${pv(`Next 24 h low feels like <b>${s?Math.round(s.low):''}°</b> → an average horse gets <b>${t0.find(x=>x.k==='cold')?.lab||'no blanket'}</b>`)}</div>
+    <div><div class="card rc k-heat" style="margin-bottom:.8rem"><h2>${ico('thermo')}Heat</h2>
+      ${rr('Heat warning at heat index','Extreme warning is 10°F higher',cfg('heat',{min:70,max:115,unit:'°F'}))}
+      ${rr('Heat-sensitive horses','Warn this much sooner',cfg('heatSensAdj',{min:0,max:30,unit:'°F'}))}
+      ${pv(`Next 24 h high feels like <b>${s?Math.round(s.hi):''}°</b> → ${s&&s.hi>=c.heat+10?'<b>extreme heat</b>':s&&s.hi>=c.heat?'<b>heat warning</b>':'<b>no heat warning</b>'}`)}</div>
+     <div class="card rc k-wet" style="margin-bottom:.8rem"><h2>${ico('drop')}Wet weather</h2>
+      ${rr('Count as wet at rain chance','Triggers rain sheets, waterproof blankets, mud warnings',cfg('rainPct',{min:10,max:100,by:5,unit:'%'}))}
+      ${pv(`Highest rain chance in 24 h: <b>${s?s.pop:''}%</b> → ${s&&s.wet?'<b>wet</b>':'<b>not wet</b>'}`)}</div>
+     <div class="card rc k-storm"><h2>${ico('bolt')}Storms &amp; wind</h2>
+      ${sw('cfg||stormAlerts','Use National Weather Service alerts','Tornado, severe thunderstorm, flash flood, hail, high wind')}
+      ${sw('cfg||thunder','Use thunder in the forecast','Even when no alert has been issued')}
+      ${rr('Wind warning at','Shown on the weather screen',cfg('windMph',{min:15,max:80,by:5,unit:' mph'}))}
+      ${pv(s&&s.storm?`<b>Storm conditions</b> ${esc(s.why.join(', '))}`:'No storm conditions in the next 24 h')}</div></div>
+   </div></div>`;
+}
+function viewSetup(){
+  const l=S.loc;
+  return `<div class="ph"><div><h1>Setup</h1><p>Location, display and backup</p></div></div>
+   <div class="scroll"><div class="rg">
+    <div class="card"><div class="sec">Ranch</div>${fld('Ranch name',txt('s||name','Ranch name'))}
+      <div class="fld"><label class="lb">ZIP code</label><div style="display:flex;gap:.6rem"><input class="in" id="zipin" inputmode="numeric" maxlength="5" value="${esc(S.zip)}"><button class="btn pri" data-a="zip">${ico('pin')}Find</button></div>
+      <div class="msg ${netErr&&!WX?'err':''}">${l?`${esc(l.city)}, ${esc(l.state)} · NWS office ${esc(l.office)} · ${esc(l.tz)}`:esc(netErr||'Not located yet')}</div></div>
+      <div class="fld"><label class="lb">Exact spot (optional)</label><div style="display:flex;gap:.6rem"><input class="in" id="pinin" placeholder="33.7490, -84.3880" value="${S.pin?`${S.pin.lat}, ${S.pin.lon}`:''}"><button class="btn pri" data-a="pin">${ico('pin')}Set</button></div>
+      <div class="msg">${S.pin?'Pinned to your exact spot. Saved on this iPad only.':'Using the ZIP center. In Google Maps, press and hold your barn, then paste the numbers here.'}</div></div>
+      ${sw('cfg||nightDim','Dim at night','Lowers brightness from 10 PM to 6 AM (ranch time)')}
+      <div class="msg">${WX?`Last weather update ${tm(WX.at)} · refreshes every 5 minutes`:'No weather yet'}</div>
+      <div style="margin-top:.7rem"><button class="btn" data-a="refresh">${ico('refresh')}Refresh now</button></div></div>
+    <div class="card"><div class="sec">Backup</div>
+      <p class="msg" style="margin-top:0">Your data lives on this iPad only. Copy this text somewhere safe (Notes, email) to back it up. To restore, paste it below.</p>
+      <textarea class="in mono" id="bk" readonly style="min-height:7rem">${esc(JSON.stringify({v:2,name:S.name,zip:S.zip,cfg:S.cfg,spaces:S.spaces,horses:S.horses}))}</textarea>
+      <div style="display:flex;gap:.6rem;margin:.6rem 0"><button class="btn" data-a="copyBk">Copy backup</button></div>
+      <textarea class="in mono" id="rs" placeholder="Paste a backup here to restore" style="min-height:5rem"></textarea>
+      <div style="display:flex;gap:.6rem;margin-top:.6rem"><button class="btn" data-a="restore">Restore from text</button><button class="btn" data-a="sample">Load sample data</button><button class="btn dng" data-a="wipe" data-danger>Erase everything</button></div>
+      <div class="msg" id="bkm"></div></div>
+   </div></div>`;
+}
+const VIEWS={horses:viewHorses,ranch:viewRanch,rules:viewRules,setup:viewSetup};
+function paintPanel(){
+  const p=$('panel'),sc=[...p.querySelectorAll('.pane,.scroll')].map(e=>e.scrollTop);
+  p.innerHTML=VIEWS[route]();
+  p.querySelectorAll('.pane,.scroll').forEach((e,i)=>{if(sc[i])e.scrollTop=sc[i]});
+}
+function sheet(title,body){$('sheet').innerHTML=`<div class="sh"><div class="shh"><h2>${title}</h2><button class="x" data-a="closeSheet" aria-label="Close">${ico('x')}</button></div>${body}</div>`;$('sheet').hidden=false}
+const closeSheet=()=>{$('sheet').hidden=true;$('sheet').innerHTML=''};
+
+// ---------- actions ----------
+const NAV=[['weather','pday','Weather'],['horses','shoe','Horses'],['ranch','barn','Ranch'],['rules','sliders','Rules'],['setup','cog','Setup']];
+function go(r){
+  route=r;closeSheet();
+  $('rail').innerHTML=NAV.map(([k,i,l])=>`<button class="nb ${k===r?'on':''}" data-a="go" data-r="${k}">${ico(i)}${l}</button>`).join('');
+  $('dash').classList.toggle('off',r!=='weather');$('panel').hidden=r==='weather'; // dash stays mounted so the radar never reloads
+  if(r==='weather')renderDash();else{if(r==='horses'&&!S.horses.find(h=>h.id===sel.h))sel.h=S.horses[0]?.id;if(r==='ranch'&&!S.spaces.find(s=>s.id===sel.sp))sel.sp=S.spaces[0]?.id;paintPanel()}
+}
+const movable=(hid)=>`<div class="tiles">${ordered().map(sp=>{const n=occ(sp.id).length,here=S.horses.find(h=>h.id===hid)?.space===sp.id;return `<button class="tile ${here?'on':''}" data-a="place" data-h="${hid}" data-s="${sp.id}" data-close>${ico(typeIcon(sp.type))}<div><div class="t1">${esc(sp.name)}</div><div class="t2 ${sp.cap&&n>=sp.cap&&!here?'over':''}">${n}/${sp.cap}</div></div></button>`}).join('')}<button class="tile" data-a="place" data-h="${hid}" data-s="" data-close>${ico('x')}<div><div class="t1">Not placed</div></div></button></div>`;
+const A={
+  go:d=>go(d.r),
+  selH:d=>{sel.h=d.id;paintPanel()},selSp:d=>{sel.sp=d.id;paintPanel()},
+  addH(){const h={id:uid(),name:'New horse',age:10,sex:'',breed:'',color:'',space:'',clipped:false,thin:false,heatSens:false,noMud:false,adj:0,feed:'',notes:''};S.horses.push(h);sel.h=h.id;save();if(route!=='horses')go('horses');else paintPanel();setTimeout(()=>{const i=document.querySelector('.ed .in');i?.focus();i?.select()},60)},
+  addSp(){const s={id:uid(),name:'New pasture',type:'pasture',area:S.spaces.at(-1)?.area||'Pastures',cap:4,indoor:false,shelter:false,fan:false};S.spaces.push(s);sel.sp=s.id;save();if(route!=='ranch')go('ranch');else paintPanel();setTimeout(()=>{const i=document.querySelector('.ed .in');i?.focus();i?.select()},60)},
+  delH:d=>{S.horses=S.horses.filter(h=>h.id!==d.id);sel.h=S.horses[0]?.id;save();paintPanel()},
+  delSp:d=>{S.spaces=S.spaces.filter(s=>s.id!==d.id);S.horses.forEach(h=>{if(h.space===d.id)h.space=''});sel.sp=S.spaces[0]?.id;save();paintPanel()},
+  tog:d=>{setp(d.p,!getp(d.p));paintPanel()},
+  seg:d=>{setp(d.p,d.v);if(d.p.endsWith('|type')){const id=d.p.split('|')[1];setp(`sp|${id}|indoor`,d.v==='stall')}paintPanel()},
+  stp:d=>{setp(d.p,Math.max(+d.min,Math.min(+d.max,(+getp(d.p)||0)+ +d.d)));paintPanel()},
+  place:(d)=>{const h=S.horses.find(x=>x.id===d.h);if(h){h.space=d.s;save()}if(d.close!==undefined)closeSheet();paintPanel()},
+  moveH:d=>sheet(`Move ${esc(S.horses.find(h=>h.id===d.id)?.name)} to…`,movable(d.id)),
+  bringH:d=>{const o=S.horses.filter(h=>h.space!==d.s);sheet('Add a horse here',o.length?`<div class="tiles">${o.map(h=>`<button class="tile" data-a="place" data-h="${h.id}" data-s="${d.s}" data-close>${avatar(h,'sm')}<div><div class="t1">${esc(h.name)}</div><div class="t2">${esc(spaceOf(h)?.name||'Not placed')}</div></div></button>`).join('')}</div>`:'<div class="msg">Every horse is already here.</div>')},
+  closeSheet,
+  resetRules:()=>{S.cfg={...DEF_CFG};save();paintPanel()},
+  pin:async()=>{const v=$('pinin').value.trim();let m=v.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)$/);if(v&&(!m||Math.abs(m[1])>90||Math.abs(m[2])>180)){netErr='Use the form 33.7490, -84.3880';paintPanel();return}S.pin=m?{lat:+(+m[1]).toFixed(4),lon:+(+m[2]).toFixed(4)}:null;S.loc=null;save();WX=null;netErr='';await refresh();paintPanel()},
+  zip:async()=>{const z=$('zipin').value.trim();if(!/^\d{5}$/.test(z)){netErr='Enter a 5-digit ZIP';paintPanel();return}S.zip=z;S.pin=null;S.loc=null;save();WX=null;netErr='';await refresh();paintPanel()},
+  refresh:()=>{refresh().then(()=>route==='setup'&&paintPanel())},
+  copyBk:async()=>{const t=$('bk');t.select();try{await navigator.clipboard.writeText(t.value);$('bkm').className='msg ok';$('bkm').textContent='Copied.'}catch{$('bkm').textContent='Text selected — tap Copy in the pop-up menu.'}},
+  restore:()=>{try{const o=JSON.parse($('rs').value);if(o.v!==2||!Array.isArray(o.horses)||!Array.isArray(o.spaces))throw 0;S=Object.assign(DEF(),o);S.cfg={...DEF_CFG,...S.cfg};S.loc=null;save();location.reload()}catch{$('bkm').className='msg err';$('bkm').textContent='That doesn’t look like a Ranch Weather backup.'}},
+  wipe:()=>{localStorage.removeItem(KEY);localStorage.removeItem(WXKEY);location.reload()},
+  sample:()=>{S.spaces=[['North pasture','pasture','Pastures',3,0,1,0],['South pasture','pasture','Pastures',4,0,0,0],['Paddock A','paddock','Pastures',2,0,0,0],['Stall 1','stall','Main barn',1,1,0,1],['Stall 2','stall','Main barn',1,1,0,1]]
+      .map(([name,type,area,cap,indoor,shelter,fan],i)=>({id:'s'+i,name,type,area,cap,indoor:!!indoor,shelter:!!shelter,fan:!!fan}));
+    const H=(name,age,sex,breed,color,space,o={})=>({id:uid(),name,age,sex,breed,color,space,clipped:false,thin:false,heatSens:false,noMud:false,adj:0,feed:'',notes:'',...o});
+    S.horses=[H('Dusty',22,'Gelding','Quarter Horse','Bay','s0'),H('Bella',14,'Mare','Paint','Sorrel overo','s0',{noMud:true,adj:5}),H('Rex',9,'Gelding','Thoroughbred','Dark bay','s1',{clipped:true}),
+      H('Pepper',6,'Mare','Appaloosa','Blanket','s1'),H('Scout',18,'Gelding','Arabian','Grey','s2',{thin:true}),H('Willow',12,'Mare','Warmblood','Chestnut','s3'),H('Cash',16,'Gelding','Quarter Horse','Palomino','s4',{heatSens:true})];
+    sel.h=S.horses[0].id;sel.sp='s0';save();go(route==='weather'?'weather':route)}
+};
+document.addEventListener('click',e=>{
+  if(e.target.id==='sheet'){closeSheet();return}
+  const el=e.target.closest('[data-a]');if(!el)return;
+  if(el.dataset.danger!==undefined&&!el.dataset.armed){ // two-tap confirm for destructive buttons
+    el.dataset.armed=1;el.dataset.o=el.innerHTML;el.innerHTML='Tap again to confirm';el.classList.add('armed');
+    setTimeout(()=>{if(el.isConnected&&el.dataset.armed){delete el.dataset.armed;el.innerHTML=el.dataset.o;el.classList.remove('armed')}},4000);return}
+  A[el.dataset.a]?.(el.dataset,el);
+});
+document.addEventListener('input',e=>{ // text fields: save quietly, never repaint (keeps the keyboard open)
+  const p=e.target.dataset?.p;if(!p)return;setp(p,e.target.value);
+  const [k,id,f]=p.split('|');
+  if(k==='h'&&f==='name'){document.querySelectorAll(`[data-hn="${id}"]`).forEach(n=>n.textContent=e.target.value||'Unnamed');
+    document.querySelectorAll(`[data-hi="${id}"]`).forEach(n=>n.textContent=(e.target.value.trim()[0]||'?').toUpperCase())}
+});
+['pointerdown','keydown','input'].forEach(ev=>addEventListener(ev,()=>lastTouch=Date.now(),{passive:true}));
+addEventListener('resize',()=>{if(route==='weather')drawChart()});
+addEventListener('orientationchange',()=>setTimeout(()=>route==='weather'&&drawChart(),300));
+async function wake(){try{await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();refresh()}});
+
+// ---------- boot ----------
+mountDash();go('weather');wake();tick();refresh();
+setInterval(tick,30000);
+setInterval(()=>{ // every 10 s: clock, rotate status, idle return
+  if(route==='weather'){paintClock();pillIdx++;paintPill()}
+  if(route!=='weather'&&$('sheet').hidden&&Date.now()-lastTouch>90000&&!document.activeElement?.matches('input,textarea'))go('weather');
+},10000);
+setInterval(()=>{if(route==='weather'){chartSel=0;renderDash()}},60000); // advance the hourly window each minute
+// unattended: if the barn board is taller than its box, page through it automatically (pauses 40 s after a touch)
+setInterval(()=>{
+  const g=document.querySelector('.pgrid');if(route!=='weather'||!g||g.scrollHeight<=g.clientHeight+4||Date.now()-lastTouch<40000)return;
+  const end=g.scrollTop+g.clientHeight>=g.scrollHeight-4;
+  g.scrollTo({top:end?0:g.scrollTop+g.clientHeight*.85,behavior:'smooth'});
+},12000);
+</script></body></html>
