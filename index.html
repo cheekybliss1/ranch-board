@@ -54,7 +54,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stat b{font-size:.95rem;font-weight:700}.stat small{color:var(--mu);font-weight:500}
 .src{color:var(--mu);font-size:.66rem}
 .hrs{display:flex;flex-direction:column;padding:.7rem .9rem .5rem}
-#readout{display:flex;align-items:center;gap:1.1rem;height:1.7rem;font-size:.9rem;white-space:nowrap;overflow:hidden}
+#readout{display:flex;align-items:center;gap:1.1rem;height:1.9rem;font-size:.9rem;white-space:nowrap;overflow:hidden}
 #readout .t{font-weight:700;min-width:6.2rem}#readout .i{font-size:1.25rem}#readout span{color:var(--mu)}#readout span b{color:var(--tx);font-weight:700;margin-right:.25rem}
 #chart{flex:1;min-height:0;position:relative}#chart svg{display:block;position:absolute;inset:0}
 .prep{display:flex;flex-direction:column;gap:.7rem}
@@ -148,7 +148,7 @@ button{font:inherit;color:inherit;cursor:pointer}
  .split>*{flex:none}.pane{overflow:visible}
 }
 .adv{display:flex;gap:.4rem;align-items:flex-start;font-size:.74rem;font-weight:700;color:var(--storm);margin:.15rem 0 .35rem;line-height:1.25}.adv .i{font-size:1rem;flex:none}
-.seg.tg{flex:none}.seg.tg button{min-height:2rem;padding:0 .7rem}
+.seg.tg{flex:none;padding:.1rem}.seg.tg button{min-height:1.45rem;padding:0 .6rem;font-size:.78rem}
 .n3{display:flex;align-items:flex-start;gap:.4rem;flex-wrap:wrap;flex:none;margin:.5rem 0 .2rem;padding:.5rem .6rem;border:1px solid var(--bd);border-radius:.7rem;background:var(--in)}.n3>span:first-child{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding-top:.45rem;min-width:6.2rem}
 .later{display:flex;align-items:flex-start;gap:.4rem;margin-top:.4rem;flex-wrap:wrap}.later>span:first-child{font-size:.64rem;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;padding-top:.4rem;min-width:3.2rem}
 </style></head><body>
@@ -480,13 +480,14 @@ function drawChart(){
      <text x="${xi}" y="${H-10}" text-anchor="middle" font-size="13.5" font-weight="700" style="fill:${tempHue(p.temperature)}">${p.temperature}°</text>`});
   box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="-apple-system,system-ui,sans-serif">${g}</svg>`;
   const p=per[chartSel],w=windOf(p),ic=iconFor(p.shortForecast,p.isDaytime);
-  ro.innerHTML=`<div class="t">${chartSel?fmt(p.startTime,{weekday:'short',hour:'numeric'}):'This hour'}</div>${ico(ic)}<span><b>${p.temperature}°</b>feels ${Math.round(feels(p.temperature,p.relativeHumidity.value,w))}°</span>
+  ro.innerHTML=`<div class="seg tg">${[12,24].map(v=>`<button data-a="span" data-v="${v}" class="${S.span===v?'on':''}">${v} hours</button>`).join('')}</div><div class="t">${chartSel?fmt(p.startTime,{weekday:'short',hour:'numeric'}):'This hour'}</div>${ico(ic)}<span><b>${p.temperature}°</b>feels ${Math.round(feels(p.temperature,p.relativeHumidity.value,w))}°</span>
    <span><b>${p.probabilityOfPrecipitation.value}%</b>rain</span><span><b>${esc(p.windDirection||'')} ${w}</b>mph</span><span><b>${p.relativeHumidity.value}%</b>humidity</span><span>${esc(p.shortForecast)}</span>`;
 }
 function paintPrep(){
   const el=$('prep'),per=livePer(),sc=el.querySelector('.pgrid')?.scrollTop||0;
   if(!S.horses.length){
-    el.innerHTML=`<div class="empty"><h3>Set up your ranch</h3><p>Add your pastures and stalls, then your horses. Each horse gets a prep list for the next 12 hours based on the forecast and the rules you choose.</p>
+    const avg=per.length?planTasks({},{},per,alertNames(),S.cfg,hr,S.span).now.map(chip).join(''):'';
+    el.innerHTML=`${per.length?`<div class="n3"><span>Next 3 hours</span>${avg||`<span class="chip ok">${ico('check')}Nothing to do</span>`}<span class="chip">Average horse · add your horses for a per-horse list</span></div>`:''}<div class="empty" style="flex:1;height:auto"><h3>Set up your ranch</h3><p>Add your pastures and stalls, then your horses. Each horse gets a prep list for the next 12 hours based on the forecast and the rules you choose.</p>
      <div><button class="btn pri" data-a="go" data-r="ranch">${ico('barn')}Add pastures &amp; stalls</button> <button class="btn pri" data-a="go" data-r="horses">${ico('shoe')}Add horses</button> <button class="btn" data-a="sample">Load sample data</button></div></div>`;return}
   if(!per.length){el.innerHTML=`<div class="empty">Waiting for the forecast…</div>`;return}
   const groups=ordered().map(sp=>({sp,hs:occ(sp.id)})).filter(g=>g.hs.length),adv=Object.fromEntries(crowding(per).map(x=>[x.sp.id,x.msgs]));
@@ -504,8 +505,7 @@ function paintPrep(){
   const sum=Object.entries(counts).sort((x,y)=>y[1].n-x[1].n).map(([l,c])=>`<span class="chip ${c.k}"><b>${c.n} ×</b> ${esc(l)}</span>`).join('');
   const n3=[...Object.values(soon).sort((x,y)=>y.sev-x.sev).map(x=>chip({...x,d:x.names.join(', ')})),
     ...crowding(per,3).flatMap(x=>x.msgs.map(m=>`<span class="chip storm sev1">${ico('alert')}<span class="tx"><b>${esc(x.sp.name)}</b><em>${esc(m)}</em></span></span>`))].join('');
-  const tg=[12,24].map(v=>`<button data-a="span" data-v="${v}" class="${S.span===v?'on':''}">${v} h</button>`).join('');
-  el.innerHTML=`<div class="ph2"><h2>Barn board</h2><div class="seg tg">${tg}</div><small>next ${S.span} hours${S.span<24?` · changes in ${S.span}–24 h shown below`:''}</small><div class="sum">${any?sum:`<span class="chip ok" style="color:var(--ok)">${ico('check')}All clear</span>`}</div></div><div class="n3"><span>Next 3 hours</span>${n3||`<span class="chip ok">${ico('check')}Nothing to do</span>`}</div><div class="pgrid">${cols}</div>`;
+  el.innerHTML=`<div class="ph2"><h2>Barn board</h2><small>next ${S.span} hours${S.span<24?` · changes in ${S.span}–24 h shown below`:''}</small><div class="sum">${any?sum:`<span class="chip ok" style="color:var(--ok)">${ico('check')}All clear</span>`}</div></div><div class="n3"><span>Next 3 hours</span>${n3||`<span class="chip ok">${ico('check')}Nothing to do</span>`}</div><div class="pgrid">${cols}</div>`;
   el.querySelector('.pgrid').scrollTop=sc;
 }
 function renderDash(){paintHeader();paintNow();paintPrep();drawChart()}
